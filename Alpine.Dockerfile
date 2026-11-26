@@ -1,12 +1,16 @@
 # https://hub.docker.com/_/php/tags?name=-fpm-alpine
-FROM php:8.5.12-fpm-alpine AS prod
+FROM php:8.6.0-fpm-alpine AS prod
 
 # Validate PHP build is 64-bit.
 RUN sh -c "[[ $(php -r 'echo PHP_INT_SIZE;') = 8 ]]"
 
 RUN \
 	apk add icu icu-dev jemalloc libxslt libxslt-dev libffi libffi-dev libpq libpq-dev gmp gmp-dev \
+	# mbregex is deprecated since 8.6.
+	&& docker-php-ext-configure mbstring --disable-mbregex \
 	&& docker-php-ext-install \
+		# mbstring is required by our application.  \
+		mbstring \
 		# Number formatting in our own application templates requires intl.
 		intl \
 		# symfony/messenger requires PCNTL for graceful shutdown of queue workers.
@@ -38,10 +42,11 @@ RUN \
 
 FROM prod AS dev
 
+COPY --from=ghcr.io/php/pie:bin /pie /usr/local/bin/pie
+
 RUN \
 	apk add autoconf gcc libc-dev linux-headers make \
-	&& pecl install xdebug pcov \
-	&& docker-php-ext-enable xdebug pcov \
+	&& pie install --no-interaction --no-build-tools-check xdebug/xdebug:^3.6@alpha pecl/pcov:dev-develop \
 	&& apk del autoconf gcc libc-dev linux-headers make
 
 RUN <<-'.'

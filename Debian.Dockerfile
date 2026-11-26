@@ -1,9 +1,14 @@
 # https://hub.docker.com/_/php/tags
-FROM php:8.5.12-fpm AS prod
+FROM php:8.6.0-fpm AS prod
 
 RUN apt-get update && \
-	apt-get --assume-yes install libicu-dev libxslt1.1 libxslt1-dev libffi-dev libpq5 libpq-dev libgmp-dev unzip \
+	apt-get --assume-yes install libicu76 libicu-dev libxslt1.1 libxslt1-dev libffi-dev libpq5 libpq-dev libgmp-dev \
+		unzip \
+	# mbregex is deprecated since 8.6.
+	&& docker-php-ext-configure mbstring --disable-mbregex \
 	&& docker-php-ext-install \
+		# mbstring is required by our application.
+		mbstring \
 		# Number formatting in our own application templates requires intl.
 		intl \
 		# symfony/messenger requires PCNTL for graceful shutdown of queue workers.
