@@ -1,5 +1,5 @@
 # https://hub.docker.com/_/php/tags?name=-fpm-alpine
-FROM php:8.6.0-fpm-alpine AS prod
+FROM php:8.6.1-fpm-alpine AS prod
 
 # Validate PHP build is 64-bit.
 RUN sh -c "[[ $(php -r 'echo PHP_INT_SIZE;') = 8 ]]"
@@ -39,6 +39,9 @@ RUN \
 	# Install Composer.
 	wget https://raw.githubusercontent.com/composer/getcomposer.org/main/web/installer -qO- |\
 		php -- --install-dir /usr/local/bin --filename composer
+
+# PHP 8.6's ZTS builds count database waits towards the time limit.
+RUN >"$PHP_INI_DIR/conf.d/club250.ini" echo max_execution_time = 60
 
 FROM prod AS dev
 

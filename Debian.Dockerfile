@@ -1,5 +1,5 @@
 # https://hub.docker.com/_/php/tags
-FROM php:8.6.0-fpm AS prod
+FROM php:8.6.1-fpm AS prod
 
 RUN apt-get update && \
 	apt-get --assume-yes install libicu76 libicu-dev libxslt1.1 libxslt1-dev libffi-dev libpq5 libpq-dev libgmp-dev \
@@ -29,6 +29,9 @@ RUN apt-get update && \
 	&& apt-get --assume-yes purge libicu-dev libxslt1-dev libffi-dev libpq-dev libgmp-dev \
 	&& apt-get --assume-yes autoremove \
 	&& rm -rf /var/lib/apt/lists/*
+
+# PHP 8.6's ZTS builds count database waits towards the time limit.
+RUN >"$PHP_INI_DIR/conf.d/club250.ini" echo max_execution_time = 60
 
 # Install Composer.
 RUN curl https://raw.githubusercontent.com/composer/getcomposer.org/main/web/installer |\
